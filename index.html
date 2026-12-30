@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exploding Kittens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23888888%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2213%22%20r%3D%229%22/%3E%3Cpath%20d%3D%22M14.35%204.65%2016.3%202.7a2.41%202.41%200%200%201%203.4%200l1.6%201.6a2.4%202.4%200%200%201%200%203.4l-1.95%201.95%22/%3E%3Cpath%20d%3D%22m22%202-1.5%201.5%22/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Bebas;src:url(fonts/BebasNeueRegular-X34j2.otf);font-weight:400}
+@font-face{font-family:Bebas;src:url(fonts/bebasneuebold-7b9le.ttf);font-weight:700}
+@font-face{font-family:Bebas;src:url(fonts/BebasNeueLight-X34j2.otf);font-weight:300}
+:root{--bg:#1d0b29;--panel:#35174a;--ink:#fff6e8;--hot:#ff5a36;--sun:#ffc93c}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#5b2472,var(--bg) 70%) fixed var(--bg);color:var(--ink);font:22px/1.3 Bebas,Impact,sans-serif;letter-spacing:.04em}
+main{max-width:1200px;margin:auto;padding:16px}
+h1{font-size:clamp(44px,8vw,80px);line-height:.9;margin:12px 0;color:var(--sun);text-shadow:4px 4px 0 var(--hot)}
+h2{margin:12px 0 6px;font-size:36px}p{margin:4px 0}
+input,select,button{font:inherit;padding:10px 16px;border-radius:10px;border:2px solid var(--ink);margin:4px}
+button{background:var(--hot);color:#fff;cursor:pointer;box-shadow:0 4px 0 #0006}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.panel{background:var(--panel);border-radius:16px;padding:14px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seat{background:var(--panel);border:3px solid transparent;border-radius:40px;padding:6px 20px}
+.seat.turn{border-color:var(--sun);background:#5b2472}
+.dead{opacity:.4;text-decoration:line-through}
+.table{display:flex;flex-wrap:wrap;justify-content:space-around;align-items:center;gap:20px;margin:16px 0;padding:24px;border-radius:32px;border:6px solid #a8431f;background:#17604f;text-align:center}
+.deck{width:190px;aspect-ratio:2/3;font-size:34px;border:6px solid var(--ink);border-radius:16px;background:repeating-linear-gradient(45deg,#ff5a36 0 14px,#e0431f 14px 28px);box-shadow:5px 5px 0 var(--ink),7px 7px 0 #0008}
+.deck small{display:block;font-size:22px}
+.status{flex:1;min-width:200px}
+.pile{width:190px}
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,44%),1fr));gap:16px;padding:12px 0}
+.card{display:flex;flex-direction:column;width:100%;max-width:240px;margin:0;padding:8px;background:var(--ink);color:var(--bg);border:4px solid var(--ink);border-radius:16px;box-shadow:0 8px 16px #0007}
+.art{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:2/3}
+.art img{width:100%;height:100%;object-fit:contain}
+.art b{font-size:32px}
+.name{display:block;width:100%;padding-top:6px;text-align:center}
+button.card{transition:transform .15s}
+button.card:hover{transform:translateY(-6px)}
+.card.sel{transform:translateY(-10px);border-color:var(--hot);background:var(--sun)}
+.line{background:var(--panel);border-radius:16px;padding:10px 16px;margin:12px 0}.line h3{margin:0 0 6px;font-size:28px;color:var(--sun)}
+.cards{display:flex;flex-wrap:wrap;gap:16px;padding-top:10px}.cards .card{width:180px;max-width:44vw}
+.bar{position:sticky;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:10px;background:#1d0b29ee;border-radius:14px}
+#log{max-height:160px;overflow:auto;font-size:18px}
+.bad{color:#ff8b73}.good{color:#9df0a0}
+[hidden]{display:none}
+.login{max-width:560px;margin:auto;padding:28px;background:#24221f;border-radius:18px;color:#bbb8b3;font-family:system-ui,sans-serif;font-size:19px;letter-spacing:0}
+.field{display:flex;align-items:center;gap:16px;padding:8px 18px;margin-bottom:20px;background:#363431;border:2px solid #55524e;border-radius:12px}
+.field:focus-within{border-color:#999}
+.field input{flex:1;min-width:0;background:none;border:0;outline:0;color:#eee;padding:14px 0;margin:0}
+.field button{background:none;border:0;box-shadow:none;color:#aaa;padding:0}
+.login input[type=checkbox]{width:22px;height:22px;accent-color:#999;vertical-align:-4px}
+.login button.link{background:none;border:0;box-shadow:none;color:inherit;text-decoration:underline;padding:0}
+.login>button{width:100%;margin:14px 0 0}
+.between{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+.home{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:20px;text-align:center}
+.center{text-align:center}
+.seats{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+button.seat{background:var(--panel);border-radius:18px}
+.seat.aim{outline:4px solid var(--hot)}
+.fan{display:flex;justify-content:center;min-height:42px;padding-left:12px}
+.fan i{width:28px;height:42px;margin-left:-12px;border:2px solid var(--ink);border-radius:5px;background:var(--hot)}
+#count{width:90px;height:90px;margin:8px auto;display:grid;place-items:center;border-radius:50%;font-size:52px;background:radial-gradient(#17604f 56%,#0000 57%),conic-gradient(var(--sun) var(--p,100%),#0005 0)}
+.nope{font-size:40px;padding:10px 40px}
+.blind,.back{width:90px;height:135px;font-size:54px;background:repeating-linear-gradient(45deg,#ff5a36 0 10px,#e0431f 10px 20px);border:4px solid var(--ink);border-radius:12px}
+.veil{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#000d}
+.flipper{display:grid;width:220px;perspective:900px}
+.flipper>*{grid-area:1/1;backface-visibility:hidden}
+.flipper .back{width:100%;height:100%;display:grid;place-items:center;animation:away .9s .5s forwards}
+.front{transform:rotateY(180deg);animation:show .9s .5s forwards}
+@keyframes away{to{transform:rotateY(-180deg)}}
+@keyframes show{to{transform:rotateY(0)}}
+#mine{display:flex;overflow-x:auto;gap:12px;padding:16px 6px}
+#mine .card{flex:0 0 170px}
+/* one theme, matching the login */
+:root{--bg:#24221f;--panel:#2d2b28;--ink:#eeebe6;--hot:#55524e;--sun:#d6d2cc}
+body{background:var(--bg);font:18px/1.4 system-ui,sans-serif;letter-spacing:0;color:#bbb8b3}
+h1{font:600 30px system-ui,sans-serif;color:var(--ink);text-shadow:none;text-align:center}
+h2{font-size:24px;color:var(--ink)}
+input,select,button{background:#363431;color:var(--ink);border:2px solid #55524e;border-radius:12px;box-shadow:none}
+button:hover:not(:disabled){border-color:#999}
+.panel,.line,.seat,button.seat,.table,.bar{background:var(--panel);border:2px solid #55524e;border-radius:12px}
+.login{background:none;padding:0}
+.seat.turn{background:#45423e;border-color:var(--sun)}
+.seat.aim{outline:3px solid var(--sun)}
+.fan i,.deck,.blind,.back{background:#45423e;border-color:#999}
+.deck{box-shadow:5px 5px 0 #55524e;font-size:24px}
+.nope{background:var(--ink);color:var(--bg);font-weight:700}
+.card{background:#363431;color:var(--ink);border:2px solid #55524e;border-radius:12px;box-shadow:none}
+.card.sel{background:#55524e;border-color:var(--ink)}
+#count{background:radial-gradient(var(--panel) 56%,#0000 57%),conic-gradient(var(--sun) var(--p,100%),#55524e 0)}
+.bad{color:#e8a093}.good{color:#a9d3ae}
+/* Bebas everywhere, login in a card */
+body,h1,.login{font-family:Bebas,Impact,sans-serif;letter-spacing:.05em}
+body,.login{font-size:22px}
+h1{font-weight:700;font-size:52px}
+h2,h3,b{font-weight:700}
+.login{max-width:520px;margin:24px auto;padding:32px 28px;background:var(--panel);border:2px solid #55524e;border-radius:20px;box-shadow:0 16px 40px #0008}
+.field input{font-family:Inter,system-ui,sans-serif;font-size:18px;letter-spacing:0}
+.deck,.blind,.back,.fan i{background:#45423e url(textures/backing.jpeg) center/cover}
+.deck{text-shadow:0 2px 6px #000,0 0 3px #000}
+.blind,.back{color:transparent}
+.ghost{display:flex;gap:8px;overflow-x:auto}.ghost .card{flex:0 0 100px;font-size:16px}
+#lines{height:150px;overflow:auto;overflow-wrap:anywhere}
+.send{display:flex}.send input{flex:1;min-width:0}
+.bit{position:fixed;top:-50px;font-size:36px;pointer-events:none;z-index:9;animation:fall 2.2s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.shake main{animation:shake .12s 5}
+@keyframes shake{25%{transform:translate(-12px,6px)}75%{transform:translate(12px,-6px)}}
+.pulse{animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.shake main{animation:none}.bit{display:none}button.card{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Exploding Kittens</h1>
+<p id="msg" class="bad" role="status"></p>
+<div id="app"></div>
+<section id="chat" class="panel" hidden><div class="between"><h2>Chat</h2><span><button data-act="mute">Sound on</button><button data-act="dl">Download chat</button></span></div><div id="lines"></div><div class="send"><input id="say" maxlength="200"><button id="send" data-act="send">Send</button></div></section>
+<div id="flip"></div>
+</main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const db=createClient('https://mkdlyielvlshkuqmvfhu.supabase.co','sb_publishable_bTrNWHZFlnyI_diWMJcGsg_QBD1O2Tt',{auth:{storage:{
+  getItem:k=>sessionStorage.getItem(k)??localStorage.getItem(k),
+  setItem:(k,v)=>(remember?localStorage:sessionStorage).setItem(k,v),
+  removeItem:k=>{sessionStorage.removeItem(k);localStorage.removeItem(k)}}}});
+let remember=!Object.keys(sessionStorage).some(k=>k.startsWith('sb-')),seq=0,deadline=0,seen=0;
+
+const NAMES={exploding_kitten:'Exploding Kitten',defuse:'Defuse',attack:'Attack',skip:'Skip',see_the_future:'See the Future',favor:'Favor',nope:'Nope',shuffle:'Shuffle',belle:'Belle (swap hands)'};
+const DIRS={exploding_kitten:['exp'],defuse:['def'],attack:['atk'],skip:['skip'],see_the_future:['stf'],favor:['fvr','fav'],shuffle:['shf'],nope:['no'],cat:['cat']};
+const art={};
+const $=id=>document.getElementById(id);
+const say=t=>$('msg').textContent=t;
+const rand=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// Cat types come from filenames: "tacocat 2.jpg.jpeg" is a "tacocat". Unnamed files fall back to Cat 1-5.
+let CATS=[];
+function setCats(files){
+  const groups={};
+  for(const f of files){
+    const n=decodeURIComponent(f.split('/').pop()).replace(/(\.(jpe?g|png|webp))+$/i,'').replace(/[\s_()-]*\d*[\s_()-]*$/,'').replace(/[_-]+/g,' ').trim();
+    if(n) (groups[n.toLowerCase()]??={name:n,files:[]}).files.push(f);
+  }
+  let list=Object.values(groups);
+  if(list.length<2||list.length>8) list=[0,1,2,3,4].map(i=>({name:'Cat '+(i+1),files:files[i]?[files[i]]:[]}));
+  CATS=list.map((c,i)=>({...c,k:'cat'+(i+1)}));
+  for(const c of CATS) NAMES[c.k]=c.name;
+}
+
+// Reads image names from http-server's folder listing, so filenames don't matter
+async function loadArt(){
+  for(const [k,dirs] of Object.entries(DIRS)) for(const d of dirs){
+    try{
+      const r=await fetch(`textures/${d}/`); if(!r.ok) continue;
+      const doc=new DOMParser().parseFromString(await r.text(),'text/html');
+      const files=[...doc.querySelectorAll('a[href]')].map(a=>a.getAttribute('href').split('?')[0].split('/').pop()).filter(f=>/\.(jpe?g|png|webp)$/i.test(f));
+      if(files.length){art[k]=files.sort().map(f=>`textures/${d}/${f}`);break}
+    }catch(e){console.warn(e)}
+  }
+  setCats(art.cat||[]);
+}
+setCats([]);
+const image=c=>{const l=c.k.startsWith('cat')?CATS[+c.k.slice(3)-1]?.files:art[c.k];return l?.[c.id%l.length]};
+
+let me=null,room=null,channel=null,isHost=false,members=[],S=null,selected=[],timer=null,rated=null,pick={};
+
+async function auth(create){
+  const name=$('name').value.trim(),password=$('pass').value;
+  remember=$('remember').checked;
+  if(!/^\w{2,16}$/.test(name)) return say('Use 2–16 letters, numbers or underscores.');
+  if(password.length<6) return say('Passwords need at least 6 characters.');
+  const email=`${name.toLowerCase()}@players.example.com`;
+  const res=create?await db.auth.signUp({email,password,options:{data:{username:name}}}):await db.auth.signInWithPassword({email,password});
+  if(res.error) return say(res.error.message);
+  if(!res.data.session) return say('Turn off "Confirm email" in Supabase, delete this user under Authentication, then sign up again.');
+  await enter(res.data.user);
+}
+async function enter(user){
+  const username=user.user_metadata.username||user.email.split('@')[0];
+  let {data,error}=await db.from('players').select().eq('username',username).maybeSingle();
+  if(!data&&!error) ({data,error}=await db.from('players').insert({username,elo:2000}).select().single());
+  if(error) return say(error.message);
+  me=data; say(''); render();
+  const code=location.hash.match(/^#join=([A-Z0-9]{6})$/i)?.[1];
+  if(code) join(code);
+}
+async function createRoom(){
+  const code=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rand(32)]).join('');
+  const {error}=await db.from('rooms').insert({room_code:code,host_player:me.username});
+  if(error) return say(error.message);
+  join(code);
+}
+async function join(code){
+  if(channel) return;
+  code=code.trim().toUpperCase();
+  const {data,error}=await db.from('rooms').select().eq('room_code',code).maybeSingle();
+  if(error||!data) return say(error?.message||'Room not found. Check the code.');
+  const {error:e2}=await db.from('room_players').upsert({room_code:code,username:me.username},{onConflict:'room_code,username'});
+  if(e2) return say(e2.message);
+  room=code; isHost=data.host_player===me.username; location.hash='join='+code;
+  channel=db.channel('ek-'+code,{config:{broadcast:{self:true},presence:{key:me.username}}});
+  channel.on('broadcast',{event:'state'},({payload})=>{S=payload;selected=selected.filter(id=>S.hands[me.username]?.some(c=>c.id===id));
+    if(S.pending&&S.pending.seq!==seq){seq=S.pending.seq;deadline=Date.now()+5000}
+    render();effects();reveal();rate()})
+  .on('broadcast',{event:'action'},({payload})=>{if(isHost&&S) act(payload)})
+  .on('broadcast',{event:'chat'},({payload})=>addChat(payload))
+  .on('presence',{event:'sync'},()=>{
+    members=Object.keys(channel.presenceState());
+    if(isHost&&S&&!S.winner){
+      for(const p of S.order) if(S.alive[p]&&!members.includes(p)){log(`${p} left the game`,'bad');eliminate(p)}
+    }
+    if(isHost&&S) send();
+    if(expected&&!S&&expected.every(p=>members.includes(p))){expected=null;start()}
+    render();
+  })
+  .subscribe(async s=>{if(s==='SUBSCRIBED') await channel.track({at:Date.now()});else if(s==='CHANNEL_ERROR') say('Realtime connection failed. Reload to retry.')});
+  render();
+}
+
+// Random matches: the longest-waiting player gathers up to 5 and opens a room
+let queue=null,expected=null,wait=null,chat=[],muted=false,heard=new Set(),myTurn=false,audio;
+function leaveQueue(){clearTimeout(wait);wait=null;if(queue)db.removeChannel(queue);queue=null}
+function findMatch(){
+  if(queue||channel) return;
+  const q=queue=db.channel('ek-match',{config:{presence:{key:me.username},broadcast:{self:true}}});
+  const line=()=>Object.entries(q.presenceState()).sort((a,b)=>a[1][0].at-b[1][0].at||a[0].localeCompare(b[0])).map(x=>x[0]);
+  q.on('presence',{event:'sync'},()=>{
+    const l=line();
+    if(l[0]!==me.username||l.length<2||wait) return;
+    wait=setTimeout(async()=>{
+      const players=line().slice(0,5);wait=null;
+      if(players.length<2) return;
+      const code=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rand(32)]).join('');
+      const {error}=await db.from('rooms').insert({room_code:code,host_player:me.username});
+      if(error) return say(error.message);
+      q.send({type:'broadcast',event:'match',payload:{code,players}});
+    },8000);
+  }).on('broadcast',{event:'match'},({payload})=>{
+    if(!payload.players.includes(me.username)) return;
+    if(payload.players[0]===me.username) expected=payload.players;
+    setTimeout(leaveQueue,500);join(payload.code);
+  }).subscribe(async st=>{if(st==='SUBSCRIBED') await q.track({at:Date.now()})});
+  render();
+}
+
+// Chat: anyone in the lobby or still alive; open to all players again after the game
+const canChat=n=>!S||(n in S.alive&&(S.alive[n]||!!S.winner));
+function chatUI(){
+  $('chat').hidden=!room||(!!S&&!(me.username in S.alive));
+  if(!room) return;
+  const ok=canChat(me.username);
+  $('say').disabled=$('send').disabled=!ok;
+  $('say').placeholder=ok?'Say something':'Exploded players cannot chat';
+}
+function addChat({from,text}){
+  if(!canChat(from)) return;
+  chat.push(`${new Date().toLocaleTimeString()} ${from}: ${String(text).slice(0,200)}`);
+  const d=document.createElement('div');d.textContent=chat[chat.length-1];
+  $('lines').append(d);$('lines').scrollTop=1e9;
+}
+function sendChat(){
+  const text=$('say').value.trim();
+  if(!text||!canChat(me.username)) return;
+  channel.send({type:'broadcast',event:'chat',payload:{from:me.username,text}});$('say').value='';
+}
+function download(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([chat.join('\n')],{type:'text/plain'}));
+  a.download=`chat-${room}.txt`;a.click();URL.revokeObjectURL(a.href);
+}
+
+// Sound and effects
+function beep(f,len=.12,type='square',delay=0){
+  if(muted) return;
+  audio??=new AudioContext();
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay;
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len);
+}
+function burst(chars,n){
+  for(let i=0;i<n;i++){
+    const e=document.createElement('span');e.className='bit';e.textContent=chars[rand(chars.length)];
+    e.style.left=rand(95)+'vw';e.style.animationDelay=rand(600)+'ms';
+    document.body.append(e);setTimeout(()=>e.remove(),3000);
+  }
+}
+function effects(){
+  for(const l of [...S.log].reverse()){
+    if(heard.has(l.id)) continue;
+    heard.add(l.id);
+    if(/ exploded$/.test(l.t)){beep(60,.8,'sawtooth');burst(['💥','🔥','🙀'],30);document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),700)}
+    else if(/ wins!$/.test(l.t)){[523,659,784,1047].forEach((f,i)=>beep(f,.25,'triangle',i*.15));burst(['🎉','😼','✨'],40)}
+    else if(/defused/.test(l.t)){beep(880,.3,'triangle');burst(['😅','✂️'],12)}
+    else if(/Nope/.test(l.t)) beep(140,.3);
+    else beep(440,.07);
+  }
+  const now=!S.winner&&S.cur===me.username;
+  if(now&&!myTurn){beep(660,.12,'sine');beep(990,.18,'sine',.12)}
+  myTurn=now;
+}
+
+// Host only: owns the deck and applies every move
+async function start(){
+  const order=members.slice(0,5);
+  if(order.length<2) return say('You need at least 2 players.');
+  const {data,error}=await db.from('players').select().in('username',order);
+  if(error) return say(error.message);
+  const elo=Object.fromEntries(data.map(p=>[p.username,p.elo]));
+  let id=0; const make=(k,n)=>Array.from({length:n},()=>({k,id:id++}));
+  const deck=shuffle([...make('attack',4),...make('skip',4),...make('see_the_future',5),...make('favor',4),...make('shuffle',4),...make('nope',5),...make('belle',2),...CATS.flatMap(c=>make(c.k,4))]);
+  const hands={},alive={};
+  for(const p of order){hands[p]=[...deck.splice(0,4),...make('defuse',1)];alive[p]=true}
+  deck.push(...make('defuse',2),...make('exploding_kitten',order.length-1));
+  S={game:Date.now(),elo,order,picking:null,reveal:null,hands,alive,deck:shuffle(deck),discard:[],cur:order[0],turns:1,attacked:false,pending:null,peek:null,winner:null,log:[]};
+  log('Game started','good'); send();
+}
+const send=()=>channel.send({type:'broadcast',event:'state',payload:S});
+const log=(t,c='')=>{S.log.unshift({t,c,id:Math.random()});S.log.length=Math.min(S.log.length,30)};
+function nextAlive(p){let i=S.order.indexOf(p);do{i=(i+1)%S.order.length}while(!S.alive[S.order[i]]);return S.order[i]}
+function pass(turns=1,attacked=false){S.cur=nextAlive(S.cur);S.turns=turns;S.attacked=attacked}
+function endTurn(){if(--S.turns<1) pass()}
+function eliminate(p){
+  if(S.picking&&(S.picking.by===p||S.picking.from===p)) S.picking=null;
+  S.alive[p]=false; S.discard.push(...S.hands[p]); S.hands[p]=[];
+  const left=S.order.filter(x=>S.alive[x]);
+  if(left.length===1){S.winner=left[0];clearTimeout(timer);S.pending=null;log(`${left[0]} wins!`,'good')}
+  else if(S.cur===p) pass();
+}
+function arm(){clearTimeout(timer);
+  const alive=S.order.filter(p=>S.alive[p]);
+  if(alive.length===2&&!alive.some(p=>p!==S.pending.last&&S.hands[p].some(c=>c.k==='nope'))) return resolve();
+  S.pending.seq=Date.now();timer=setTimeout(resolve,5000)}
+function act(a){
+  const p=a.by,hand=S.hands[p];
+  if(S.winner||!S.alive[p]) return;
+  S.peek=null;
+  if(S.picking){
+    const {by,from}=S.picking,card=S.hands[from][a.i];
+    if(a.t!=='pick'||p!==by||!card) return;
+    S.hands[from].splice(a.i,1);S.hands[by].push(card);
+    S.picking=null;S.reveal={to:by,from,card,n:Date.now()};
+    log(`${by} took a card from ${from}`,'good');return send();
+  }
+  if(a.t==='draw'){
+    if(p!==S.cur||S.pending||!S.deck.length) return;
+    const c=S.deck.pop();
+    if(c.k!=='exploding_kitten'){hand.push(c);log(`${p} drew a card`);endTurn()}
+    else{
+      const d=hand.findIndex(x=>x.k==='defuse');
+      if(d>=0){S.discard.push(...hand.splice(d,1));S.deck.splice(rand(S.deck.length+1),0,c);log(`${p} defused an Exploding Kitten`,'good');endTurn()}
+      else{log(`${p} exploded`,'bad');eliminate(p)}
+    }
+    return send();
+  }
+  const cards=hand.filter(c=>a.cards.includes(c.id));
+  if(!cards.length||cards.length!==a.cards.length) return;
+  const k=cards[0].k,isCat=k.startsWith('cat');
+  if(k==='nope'){
+    if(cards.length!==1||!S.pending||S.pending.last===p) return;
+    S.pending.nopes++;S.pending.last=p;log(`${p} played Nope`,'bad');
+  }else{
+    if(p!==S.cur||S.pending||k==='defuse') return;
+    if(isCat?(cards.length<2||cards.length>3||cards.some(c=>c.k!==k)):cards.length!==1) return;
+    const needs=isCat||k==='favor'||k==='belle';
+    if(needs&&(a.target===p||!S.alive[a.target])) return;
+    S.pending={by:p,last:p,k,n:cards.length,target:needs?a.target:null,want:a.want,nopes:0};
+    log(`${p} played ${cards.length>1?cards.length+' × ':''}${NAMES[k]}${needs?' on '+a.target:''}`);
+  }
+  S.hands[p]=hand.filter(c=>!a.cards.includes(c.id));S.discard.push(...cards);
+  arm();send();
+}
+function resolve(){
+  const a=S.pending; if(!a) return;
+  S.pending=null;
+  if(a.nopes%2){log(`${NAMES[a.k]} was noped`,'bad');return send()}
+  if(!S.alive[a.by]||(a.target&&!S.alive[a.target])) return send();
+  const mine=S.hands[a.by],theirs=S.hands[a.target];
+  const steal=i=>{if(i>=0&&i<theirs.length){mine.push(...theirs.splice(i,1));log(`${a.by} took a card from ${a.target}`,'good')}else log(`${a.target} did not have that card`)};
+  if(a.k==='skip') endTurn();
+  if(a.k==='attack') pass(S.attacked?S.turns+2:2,true);
+  if(a.k==='shuffle'){S.deck.push(...S.discard.splice(0));shuffle(S.deck)}
+  if(a.k==='see_the_future') S.peek={to:a.by,cards:S.deck.slice(-3).reverse()};
+  if(a.k==='favor') steal(theirs.length?rand(theirs.length):-1);
+  if(a.k==='belle'){S.hands[a.by]=theirs;S.hands[a.target]=mine}
+  if(a.k.startsWith('cat')){
+    if(a.n===3) steal(theirs.findIndex(c=>c.k===a.want));
+    else if(theirs.length){shuffle(theirs);S.picking={by:a.by,from:a.target}}
+  }
+  send();
+}
+
+// Each browser updates its own rating; what losers drop, the winner gains
+function loss(p){
+  const others=S.order.filter(x=>x!==p),avg=others.reduce((t,x)=>t+S.elo[x],0)/others.length;
+  return Math.round(32/others.length/(1+10**((avg-S.elo[p])/400)));
+}
+async function rate(){
+  const u=me.username,won=S.winner===u,key='rated-'+u;
+  if(!(u in S.alive)||(!won&&S.alive[u])||sessionStorage.getItem(key)===String(S.game)) return;
+  sessionStorage.setItem(key,S.game);
+  const change=won?S.order.filter(p=>p!==u).reduce((t,p)=>t+loss(p),0):-loss(u);
+  const {data,error}=await db.from('players').update({elo:me.elo+change}).eq('username',u).select().maybeSingle();
+  if(error||!data) return say('Rating not saved. Check the update policy on the players table.');
+  me=data;say(won?`You won ${change} rating points.`:`You lost ${-change} rating points.`);render();
+}
+function reveal(){
+  const r=S.reveal;
+  if(!r||r.to!==me.username||r.n===seen) return;
+  seen=r.n;
+  $('flip').innerHTML=`<div class="veil"><h2>You pulled from ${r.from}</h2><div class="flipper"><div class="back">?</div><div class="front">${cardHTML(r.card,'div')}</div></div>${btn('close','Keep it')}</div>`;
+}
+setInterval(()=>{const el=$('count');if(!el?.style)return;const left=Math.max(0,deadline-Date.now());el.textContent=Math.ceil(left/1000);el.style.setProperty('--p',left/50+'%')},100);
+
+const move=a=>channel.send({type:'broadcast',event:'action',payload:{...a,by:me.username}});
+const btn=(act,label,off)=>`<button data-act="${act}" ${off?'disabled':''}>${label}</button>`;
+const cardHTML=(c,tag='button')=>{const u=image(c);return `<${tag} class="card ${selected.includes(c.id)?'sel':''}" data-id="${c.id}" ${tag==='button'?`aria-pressed="${selected.includes(c.id)}"`:''}><span class="art">${u?`<img src="${encodeURI(u)}" alt="">`:`<b>${NAMES[c.k]}</b>`}</span><span class="name">${NAMES[c.k]}</span></${tag}>`};
+const icon=d=>`<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
+function render(){
+  const app=$('app');
+  if(me) chatUI();
+  if(!me){app.innerHTML=`<div class="login">
+    <label class="field">${icon('M12 2a5 5 0 0 1 5 5c0 3-2 6-5 6S7 10 7 7a5 5 0 0 1 5-5zM3 22c0-5 4-7 9-7s9 2 9 7z')}<input id="name" placeholder="Username" maxlength="16" autocomplete="username"></label>
+    <label class="field">${icon('M7 10V7a5 5 0 0 1 10 0v3h2v12H5V10zm2 0h6V7a3 3 0 0 0-6 0z')}<input id="pass" type="password" placeholder="Password" autocomplete="current-password"><button data-act="eye" aria-label="Show password">${icon('M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z')}</button></label>
+    <div class="between"><label><input id="remember" type="checkbox" checked> Remember me</label><button class="link" data-act="forgot">Forgot Password?</button></div>
+    ${btn('login','Log in')}${btn('signup','Sign up')}</div>`;return}
+  const who=`<div class="between"><span><b>${me.username}</b>, rating ${me.elo}</span>${btn('logout','Log out')}</div>`;
+  if(!room){app.innerHTML=`${who}<div class="home">
+    <div class="panel"><h2>Quick match</h2>${queue?`<p class="pulse">Looking for players…</p>${btn('cancel','Cancel')}`:`<p>Play whoever else is waiting.</p>${btn('match','Find a match')}`}</div>
+    <div class="panel"><h2>Start a game</h2><p>Make a room and invite 1 to 4 friends.</p>${btn('create','Create room')}</div>
+    <div class="panel"><h2>Join a game</h2><p>Type the 6-character room code.</p><input id="code" placeholder="Room code" maxlength="6">${btn('join','Join room')}</div></div>`;return}
+  const head=`${who}<div class="between"><span>Room ${room}</span><span>${btn('copy','Copy invite link')}${btn('leave','Leave room')}</span></div>`;
+  if(!S){app.innerHTML=`${head}<div class="panel center"><h2>Lobby</h2><div class="seats">${members.map(m=>`<div class="seat"><b>${m}</b></div>`).join('')}</div>${isHost?btn('start','Start game',members.length<2):'<p>Waiting for the host to start.</p>'}</div>`;return}
+  const u=me.username,hand=S.hands[u];
+  if(!hand){app.innerHTML=`${head}<p>This game has already started. Wait for the next one.</p>`;return}
+  const busy=S.pending||S.picking||S.winner,mine=S.cur===u&&!busy&&S.alive[u];
+  const foes=S.order.filter(p=>p!==u&&S.alive[p]);
+  if(foes.length===1) pick.target=foes[0];
+  const sel=hand.filter(c=>selected.includes(c.id)),k=sel[0]?.k,isCat=k?.startsWith('cat');
+  const needs=isCat||k==='favor'||k==='belle';
+  const canPlay=mine&&sel.length&&k!=='defuse'&&k!=='nope'&&(isCat?sel.length>1&&sel.length<4&&sel.every(c=>c.k===k):sel.length===1)&&(!needs||S.alive[pick.target]&&pick.target!==u);
+  const nope=hand.find(c=>c.k==='nope');
+  const turn=S.winner?`${S.winner} wins`:S.cur===u?'Your turn':`${S.cur}’s turn`;
+  const top=S.discard[S.discard.length-1],scroll=app.querySelector?.('#mine')?.scrollLeft||0;
+  app.innerHTML=`${head}
+  <div class="seats">${S.order.filter(p=>p!==u).map(p=>`<button class="seat ${p===S.cur?'turn':''} ${pick.target===p?'aim':''} ${S.alive[p]?'':'dead'}" data-target="${p}"><b>${p}</b><span class="fan">${'<i></i>'.repeat(Math.min(S.hands[p].length,10))}</span>${S.hands[p].length} cards</button>`).join('')}</div>
+  ${u in S.alive&&!S.alive[u]&&!S.winner?`<div class="panel"><h2>You exploded. You can see every hand.</h2>${S.order.filter(p=>S.alive[p]).map(p=>`<h3>${p}</h3><div class="ghost">${S.hands[p].map(c=>cardHTML(c,'div')).join('')}</div>`).join('')}</div>`:''}
+  <section class="table">
+    <button class="deck" data-act="draw" ${mine?'':'disabled'}>Draw a card<small>${S.deck.length} left</small></button>
+    <div class="status"><h2>${turn}</h2>${S.winner?(isHost?btn('start','Play again',members.length<2):''):`<p>${S.turns} to take</p>`}
+    ${S.pending?`<p>${NAMES[S.pending.k]} is ${S.pending.nopes%2?'noped':'about to happen'}</p><div id="count">5</div>${nope&&S.alive[u]&&S.pending.last!==u?`<button class="nope" data-act="nope">NOPE!</button>`:''}`:''}
+    ${S.picking&&S.picking.by!==u?`<p>${S.picking.by} is choosing a card from ${S.picking.from}</p>`:''}</div>
+    <div class="pile">${top?cardHTML(top,'div'):'<p>No cards played</p>'}</div>
+  </section>
+  ${S.picking?.by===u?`<div class="panel center"><h2>Choose one of ${S.picking.from}’s cards</h2><div class="seats">${S.hands[S.picking.from].map((c,i)=>`<button class="blind" data-pick="${i}" aria-label="Card ${i+1}">?</button>`).join('')}</div></div>`:''}
+  ${S.peek?.to===u?`<div class="panel">Top of the deck, next card first<div class="hand">${S.peek.cards.map(c=>cardHTML(c,'div')).join('')}</div></div>`:''}
+  <div class="bar">${needs?`<span>${S.alive[pick.target]?'Target: '+pick.target:'Tap a player to target'}</span>`:''}
+  ${isCat&&sel.length===3?`<label>Ask for <select id="want">${Object.entries(NAMES).filter(([x])=>x!=='exploding_kitten').map(([v,t])=>`<option value="${v}" ${pick.want===v?'selected':''}>${t}</option>`).join('')}</select></label>`:''}
+  ${btn('play','Play selected',!canPlay)}</div>
+  <div class="hand" id="mine">${[...hand].sort((a,b)=>a.k.localeCompare(b.k)).map(c=>cardHTML(c)).join('')}</div>
+  <div class="panel" id="log">${S.log.map(l=>`<div class="${l.c}">${l.t}</div>`).join('')}</div>`;
+  const h=app.querySelector?.('#mine');if(h)h.scrollLeft=scroll;
+}
+document.addEventListener('click',e=>{
+  const seat=e.target.closest('[data-target]'),blind=e.target.closest('[data-pick]');
+  if(seat){pick.target=seat.dataset.target;return render()}
+  if(blind) return move({t:'pick',i:+blind.dataset.pick});
+  const card=e.target.closest('button.card');
+  if(card){const id=+card.dataset.id;selected=selected.includes(id)?selected.filter(x=>x!==id):[...selected,id];return render()}
+  const a=e.target.closest('[data-act]')?.dataset.act;
+  if(a==='match') findMatch();
+  if(a==='cancel'){leaveQueue();render()}
+  if(a==='send') sendChat();
+  if(a==='dl') download();
+  if(a==='mute'){muted=!muted;e.target.textContent=muted?'Sound off':'Sound on'}
+  if((a==='create'||a==='join')&&queue) leaveQueue();
+  if(a==='eye') $('pass').type=$('pass').type==='password'?'text':'password';
+  if(a==='forgot') say('Ask the game owner to set a new password for you.');
+  if(a==='logout') db.auth.signOut({scope:'local'}).then(()=>{history.replaceState(null,'',location.pathname);location.reload()});
+  if(a==='close') $('flip').innerHTML='';
+  if(a==='nope') move({t:'play',cards:[S.hands[me.username].find(c=>c.k==='nope').id]});
+  if(a==='login'||a==='signup') auth(a==='signup');
+  if(a==='create') createRoom();
+  if(a==='join') join($('code').value);
+  if(a==='copy') navigator.clipboard.writeText(location.href).then(()=>say('Invite link copied.'),()=>say(location.href));
+  if(a==='leave'){history.replaceState(null,'',location.pathname);location.reload()}
+  if(a==='start') start();
+  if(a==='draw') move({t:'draw'});
+  if(a==='play'){move({t:'play',cards:selected,target:pick.target,want:$('want')?.value});selected=[];render()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='say') sendChat();if(e.key==='Enter'&&(e.target.id==='pass'||e.target.id==='name')) auth(false)});
+document.addEventListener('change',e=>pick[e.target.id]=e.target.value);
+// boot
+await loadArt();
+render();
+const {data:{session}}=await db.auth.getSession();
+if(session) enter(session.user);
+</script>
+</body>
+</html>
