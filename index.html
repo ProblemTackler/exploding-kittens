@@ -152,15 +152,36 @@ function setCats(files){
 
 // Reads image names from http-server's folder listing, so filenames don't matter
 async function loadArt(){
-  for(const [k,dirs] of Object.entries(DIRS)) for(const d of dirs){
-    try{
-      const r=await fetch(`textures/${d}/`); if(!r.ok) continue;
-      const doc=new DOMParser().parseFromString(await r.text(),'text/html');
-      const files=[...doc.querySelectorAll('a[href]')].map(a=>a.getAttribute('href').split('?')[0].split('/').pop()).filter(f=>/\.(jpe?g|png|webp)$/i.test(f));
-      if(files.length){art[k]=files.sort().map(f=>`textures/${d}/${f}`);break}
-    }catch(e){console.warn(e)}
+  const base = new URL('textures/', document.baseURI);
+
+  for(const [k,dirs] of Object.entries(DIRS)){
+    for(const d of dirs){
+      try{
+        const folder = new URL(`${d}/`, base);
+        const r = await fetch(folder);
+
+        if(!r.ok) continue;
+
+        const doc = new DOMParser().parseFromString(
+          await r.text(),
+          'text/html'
+        );
+
+        const files = [...doc.querySelectorAll('a[href]')]
+          .map(a => a.getAttribute('href').split('?')[0].split('/').pop())
+          .filter(f => /\.(jpe?g|png|webp)$/i.test(f));
+
+        if(files.length){
+          art[k] = files.sort().map(f => `textures/${d}/${f}`);
+          break;
+        }
+      }catch(e){
+        console.warn(e);
+      }
+    }
   }
-  setCats(art.cat||[]);
+
+  setCats(art.cat || []);
 }
 setCats([]);
 const image=c=>{const l=c.k.startsWith('cat')?CATS[+c.k.slice(3)-1]?.files:art[c.k];return l?.[c.id%l.length]};
